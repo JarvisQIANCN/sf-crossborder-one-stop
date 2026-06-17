@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨境运输一站通</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      background: #eef3f8;
+      color: #102033;
+      overflow-x: hidden;
+    }
+
+    .stage {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 0;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(255,255,255,.95), transparent 34%),
+        linear-gradient(180deg, #f7f9fc, #eef3f8);
+    }
+
+    .template-shell {
+      width: min(100vw, 1672px);
+      position: relative;
+      background: #fff;
+      box-shadow: 0 22px 64px rgba(16, 32, 51, .12);
+      overflow: hidden;
+    }
+
+    .template-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #fff;
+    }
+
+    .template-page {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .22s ease, visibility .22s ease;
+      background: #fff;
+    }
+
+    .template-page.active {
+      opacity: 1;
+      visibility: visible;
+      z-index: 2;
+    }
+
+    .template-page img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .fixed-header {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 14.95%;
+      z-index: 4;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 1px 8px rgba(16, 32, 51, .06);
+      pointer-events: none;
+    }
+
+    .fixed-header img {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .hotspots {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .hotspot {
+      position: absolute;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      color: transparent;
+      pointer-events: auto;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .hotspot:focus-visible {
+      outline: 3px solid rgba(245, 34, 45, .45);
+      outline-offset: 2px;
+      background: rgba(245, 34, 45, .06);
+    }
+
+    .hotspot:hover {
+      background: rgba(245, 34, 45, .045);
+    }
+
+    .hotspot.hidden {
+      display: none;
+    }
+
+    .docs-form-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      pointer-events: none;
+    }
+
+    .docs-form-overlay.active {
+      display: block;
+    }
+
+    .field {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      justify-content: stretch;
+      gap: 0;
+      min-width: 0;
+      pointer-events: auto;
+    }
+
+    .field label,
+    .radio-group-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    .field label::after {
+      content: none;
+    }
+
+    .input-wrap {
+      position: relative;
+      height: 100%;
+    }
+
+    .doc-input,
+    .doc-select {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #102033;
+      font-size: clamp(10px, .86vw, 15px);
+      font-weight: 600;
+      padding: 0 7.5%;
+      outline: none;
+      box-shadow: none;
+    }
+
+    .doc-input::placeholder {
+      color: transparent;
+      font-weight: 600;
+    }
+
+    .doc-input:focus,
+    .doc-select:focus {
+      box-shadow: 0 0 0 3px rgba(245, 34, 45, .10);
+    }
+
+    .doc-select {
+      appearance: none;
+      -webkit-appearance: none;
+      color: transparent;
+      cursor: pointer;
+    }
+
+    .doc-select option {
+      color: #102033;
+      background: #fff;
+    }
+
+    .clear-input,
+    .count-text {
+      position: absolute;
+      right: 4%;
+      top: 50%;
+      transform: translateY(-50%);
+      color: transparent;
+      font-size: clamp(9px, .78vw, 13px);
+      border: 0;
+      background: transparent;
+      padding: 0;
+    }
+
+    .clear-input {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 0;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .radio-field {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-width: 0;
+      pointer-events: auto;
+    }
+
+    .radio-row,
+    .direction-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      height: 100%;
+    }
+
+    .radio-choice {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      font-size: 0;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      height: 100%;
+      width: 33.333%;
+    }
+
+    .radio-choice input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .radio-ui {
+      display: none;
+    }
+
+    .radio-choice input:checked + .radio-ui {
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .radio-choice input:checked + .radio-ui::after {
+      content: none;
+    }
+
+    .direction-field {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      pointer-events: auto;
+    }
+
+    .direction-button {
+      height: 100%;
+      min-width: 0;
+      width: 50%;
+      border-radius: 6px;
+      border: 0;
+      background: transparent;
+      color: transparent;
+      font-size: 0;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .direction-button.active {
+      color: transparent;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .docs-submit {
+      position: absolute;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: transparent;
+      font-size: 0;
+      font-weight: 900;
+      box-shadow: none;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .docs-submit:active {
+      transform: translateY(1px);
+    }
+
+    .docs-form-note {
+      position: absolute;
+      color: #8b98aa;
+      font-size: clamp(8px, .74vw, 12px);
+      pointer-events: none;
+      display: none;
+    }
+
+    #docsForm .field:nth-child(1) { left: 3.95%; top: 28.95%; width: 24.25%; height: 4.45%; }
+    #docsForm .field:nth-child(2) { left: 3.95%; top: 37.85%; width: 24.25%; height: 4.45%; }
+    #docsForm .direction-field { left: 3.95%; top: 46.35%; width: 16.70%; height: 4.45%; }
+    #docsForm .field:nth-child(4) { left: 29.15%; top: 28.95%; width: 16.70%; height: 4.45%; }
+    #docsForm .field:nth-child(5) { left: 29.15%; top: 37.85%; width: 16.70%; height: 4.45%; }
+    #docsForm .radio-field:nth-child(6) { left: 48.50%; top: 28.95%; width: 20.30%; height: 4.45%; }
+    #docsForm .radio-field:nth-child(7) { left: 48.50%; top: 37.85%; width: 20.30%; height: 4.45%; }
+    #docsForm .radio-field:nth-child(8) { left: 48.50%; top: 46.35%; width: 20.30%; height: 4.45%; }
+    #docsForm .docs-submit { left: 29.15%; top: 50.55%; width: 10.70%; height: 4.55%; }
+
+    .docs-result-toast {
+      position: absolute;
+      left: 50%;
+      top: 64.5%;
+      transform: translateX(-50%);
+      z-index: 9;
+      min-width: 34%;
+      max-width: 58%;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid #c7dcff;
+      background: rgba(244, 249, 255, .96);
+      color: #225da8;
+      font-size: clamp(10px, .86vw, 14px);
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(16, 32, 51, .12);
+      display: none;
+    }
+
+    .docs-result-toast.active {
+      display: block;
+    }
+
+    .nav-home { left: 2.64%; top: 10.62%; width: 3.26%; height: 4.30%; }
+    .nav-transport { left: 8.49%; top: 10.62%; width: 8.58%; height: 4.30%; }
+    .nav-terms { left: 19.51%; top: 10.62%; width: 6.86%; height: 4.30%; }
+    .nav-docs { left: 28.81%; top: 10.62%; width: 6.95%; height: 4.30%; }
+    .nav-freight { left: 38.45%; top: 10.62%; width: 4.41%; height: 4.30%; }
+    .nav-refund { left: 45.25%; top: 10.62%; width: 4.37%; height: 4.30%; }
+    .nav-capability { left: 55.94%; top: 10.62%; width: 7.72%; height: 4.30%; }
+
+    .home-card-transport { left: 13.05%; top: 50.05%; width: 7.55%; height: 4.25%; }
+    .home-card-terms { left: 36.65%; top: 50.05%; width: 7.55%; height: 4.25%; }
+    .home-card-docs { left: 59.40%; top: 50.05%; width: 7.55%; height: 4.25%; }
+    .home-card-freight { left: 13.05%; top: 68.55%; width: 7.55%; height: 4.25%; }
+    .home-card-refund { left: 36.65%; top: 68.55%; width: 7.55%; height: 4.25%; }
+    .home-card-capability { left: 59.40%; top: 68.55%; width: 7.55%; height: 4.25%; }
+
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px;
+      border: 1px solid rgba(206, 215, 229, .82);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .92);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 34px rgba(16, 32, 51, .16);
+    }
+
+    .dock button {
+      height: 34px;
+      min-width: 34px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #31425a;
+      font-weight: 700;
+      padding: 0 12px;
+      cursor: pointer;
+    }
+
+    .dock button.active {
+      background: #f5222d;
+      color: #fff;
+      box-shadow: 0 8px 16px rgba(245, 34, 45, .24);
+    }
+
+    .dock button.icon {
+      font-size: 18px;
+      padding: 0;
+    }
+
+    .page-label {
+      position: absolute;
+      right: 18px;
+      bottom: 16px;
+      z-index: 6;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.88);
+      border: 1px solid rgba(206,215,229,.85);
+      color: #69768a;
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+    }
+
+    @media (min-width: 1921px) {
+      .template-shell { margin-top: 18px; border-radius: 10px; }
+    }
+
+    @media (max-width: 760px) {
+      .dock {
+        max-width: calc(100vw - 20px);
+        overflow-x: auto;
+        justify-content: flex-start;
+        border-radius: 18px;
+      }
+      .dock button {
+        flex: 0 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="template-shell">
+      <div class="template-frame" aria-live="polite">
+        <section class="template-page active" id="page-home" aria-label="首页">
+          <img src="assets/templates/home.png" alt="跨境运输一站通首页" />
+        </section>
+        <section class="template-page" id="page-transport" aria-label="运输方式全流程介绍">
+          <img src="assets/templates/transport.png" alt="运输方式全流程介绍" />
+        </section>
+        <section class="template-page" id="page-terms" aria-label="贸易条款全介绍">
+          <img src="assets/templates/terms.png" alt="贸易条款全介绍" />
+        </section>
+        <section class="template-page" id="page-docs" aria-label="所需单证一点通">
+          <img src="assets/templates/docs.png" alt="所需单证一点通" />
+        </section>
+        <section class="template-page" id="page-freight" aria-label="运费测算">
+          <img src="assets/templates/freight.png" alt="运费测算" />
+        </section>
+        <section class="template-page" id="page-refund" aria-label="退税指南">
+          <img src="assets/templates/refund.png" alt="退税指南" />
+        </section>
+        <section class="template-page" id="page-capability" aria-label="顺丰国际能力介绍">
+          <img src="assets/templates/capability.png" alt="顺丰国际能力介绍" />
+        </section>
+
+        <div class="fixed-header" aria-hidden="true">
+          <img src="assets/templates/fixed-header.png" alt="" />
+        </div>
+
+        <div class="hotspots" aria-label="页面跳转热区">
+          <button class="hotspot nav-home" data-page="home" aria-label="首页"></button>
+          <button class="hotspot nav-transport" data-page="transport" aria-label="运输方式全流程介绍"></button>
+          <button class="hotspot nav-terms" data-page="terms" aria-label="贸易条款全介绍"></button>
+          <button class="hotspot nav-docs" data-page="docs" aria-label="所需单证一点通"></button>
+          <button class="hotspot nav-freight" data-page="freight" aria-label="运费测算"></button>
+          <button class="hotspot nav-refund" data-page="refund" aria-label="退税指南"></button>
+          <button class="hotspot nav-capability" data-page="capability" aria-label="顺丰国际能力介绍"></button>
+
+          <button class="hotspot home-card-transport home-only" data-page="transport" aria-label="首页卡片：运输方式全流程介绍"></button>
+          <button class="hotspot home-card-terms home-only" data-page="terms" aria-label="首页卡片：贸易条款全介绍"></button>
+          <button class="hotspot home-card-docs home-only" data-page="docs" aria-label="首页卡片：所需单证一点通"></button>
+          <button class="hotspot home-card-freight home-only" data-page="freight" aria-label="首页卡片：运费测算"></button>
+          <button class="hotspot home-card-refund home-only" data-page="refund" aria-label="首页卡片：退税指南"></button>
+          <button class="hotspot home-card-capability home-only" data-page="capability" aria-label="首页卡片：顺丰国际能力介绍"></button>
+        </div>
+
+        <form class="docs-form-overlay" id="docsForm" autocomplete="off">
+          <div class="field" style="grid-column:1;grid-row:1">
+            <label for="hsCode">HS Code</label>
+            <div class="input-wrap">
+              <input class="doc-input" id="hsCode" name="hsCode" placeholder="例如：8507600090" inputmode="numeric" />
+              <button class="clear-input" type="button" aria-label="清空 HS Code">×</button>
+            </div>
+          </div>
+          <div class="field" style="grid-column:1;grid-row:2">
+            <label for="goodsName">中文品名</label>
+            <div class="input-wrap">
+              <input class="doc-input" id="goodsName" name="goodsName" maxlength="100" placeholder="例如：锂电池组、蓝牙耳机、油漆" />
+              <span class="count-text" id="goodsCount">0/100</span>
+            </div>
+          </div>
+          <div class="direction-field">
+            <div class="radio-group-title">进出口方向</div>
+            <div class="direction-row">
+              <button class="direction-button active" type="button" data-direction="进口">↪ 进口</button>
+              <button class="direction-button" type="button" data-direction="出口">↩ 出口</button>
+            </div>
+          </div>
+          <div class="field" style="grid-column:2;grid-row:1">
+            <label for="transportMode">运输方式</label>
+            <div class="input-wrap">
+              <select class="doc-select" id="transportMode" name="transportMode">
+                <option>空运</option>
+                <option>海运</option>
+                <option>陆运</option>
+                <option>铁路</option>
+                <option>多式联运</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="grid-column:2;grid-row:2">
+            <label for="cargoType">货物形态</label>
+            <div class="input-wrap">
+              <select class="doc-select" id="cargoType" name="cargoType">
+                <option>普通货物</option>
+                <option>液体/粉末</option>
+                <option>带电货物</option>
+                <option>带磁货物</option>
+                <option>化工品</option>
+              </select>
+            </div>
+          </div>
+          <div class="radio-field" style="grid-column:3;grid-row:1">
+            <div class="radio-group-title">是否含电池</div>
+            <div class="radio-row">
+              <label class="radio-choice"><input type="radio" name="battery" value="否" checked><span class="radio-ui"></span>否</label>
+              <label class="radio-choice"><input type="radio" name="battery" value="是"><span class="radio-ui"></span>是</label>
+              <label class="radio-choice"><input type="radio" name="battery" value="不确定"><span class="radio-ui"></span>不确定</label>
+            </div>
+          </div>
+          <div class="radio-field" style="grid-column:3;grid-row:2">
+            <div class="radio-group-title">是否带磁</div>
+            <div class="radio-row">
+              <label class="radio-choice"><input type="radio" name="magnetic" value="否" checked><span class="radio-ui"></span>否</label>
+              <label class="radio-choice"><input type="radio" name="magnetic" value="是"><span class="radio-ui"></span>是</label>
+              <label class="radio-choice"><input type="radio" name="magnetic" value="不确定"><span class="radio-ui"></span>不确定</label>
+            </div>
+          </div>
+          <div class="radio-field" style="grid-column:3;grid-row:3">
+            <div class="radio-group-title">是否为化工品</div>
+            <div class="radio-row">
+              <label class="radio-choice"><input type="radio" name="chemical" value="否" checked><span class="radio-ui"></span>否</label>
+              <label class="radio-choice"><input type="radio" name="chemical" value="是"><span class="radio-ui"></span>是</label>
+              <label class="radio-choice"><input type="radio" name="chemical" value="不确定"><span class="radio-ui"></span>不确定</label>
+            </div>
+          </div>
+          <button class="docs-submit" type="submit">⌕ 开始初筛</button>
+          <div class="docs-form-note">🛡 请如实填写以上信息以获得更准确的结果</div>
+        </form>
+
+        <div class="docs-result-toast" id="docsResultToast" role="status" aria-live="polite"></div>
+
+        <div class="page-label" id="pageLabel">首页</div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="dock" aria-label="快速切换">
+    <button class="icon" id="prevPage" aria-label="上一页">‹</button>
+    <button class="active" data-page="home">首页</button>
+    <button data-page="transport">流程</button>
+    <button data-page="terms">条款</button>
+    <button data-page="docs">单证</button>
+    <button data-page="freight">运费</button>
+    <button data-page="refund">退税</button>
+    <button data-page="capability">能力</button>
+    <button class="icon" id="nextPage" aria-label="下一页">›</button>
+  </nav>
+
+  <script>
+    const pageOrder = ['home', 'transport', 'terms', 'docs', 'freight', 'refund', 'capability'];
+    const pageNames = {
+      home: '首页',
+      transport: '运输方式全流程介绍',
+      terms: '贸易条款全介绍',
+      docs: '所需单证一点通',
+      freight: '运费测算',
+      refund: '退税指南',
+      capability: '顺丰国际能力介绍'
+    };
+    let currentPage = 'home';
+
+    function openPage(pageId) {
+      if (!pageOrder.includes(pageId)) return;
+      currentPage = pageId;
+      document.querySelectorAll('.template-page').forEach(page => {
+        page.classList.toggle('active', page.id === `page-${pageId}`);
+      });
+      document.querySelectorAll('.dock [data-page]').forEach(button => {
+        button.classList.toggle('active', button.dataset.page === pageId);
+      });
+      document.querySelectorAll('.home-only').forEach(button => {
+        button.classList.toggle('hidden', pageId !== 'home');
+      });
+      document.getElementById('docsForm').classList.toggle('active', pageId === 'docs');
+      if (pageId !== 'docs') document.getElementById('docsResultToast').classList.remove('active');
+      document.getElementById('pageLabel').textContent = pageNames[pageId];
+      document.title = `${pageNames[pageId]} - 跨境运输一站通`;
+      history.replaceState(null, '', `#${pageId}`);
+    }
+
+    document.querySelectorAll('[data-page]').forEach(button => {
+      button.addEventListener('click', () => openPage(button.dataset.page));
+    });
+
+    document.getElementById('prevPage').addEventListener('click', () => {
+      const index = pageOrder.indexOf(currentPage);
+      openPage(pageOrder[(index - 1 + pageOrder.length) % pageOrder.length]);
+    });
+
+    document.getElementById('nextPage').addEventListener('click', () => {
+      const index = pageOrder.indexOf(currentPage);
+      openPage(pageOrder[(index + 1) % pageOrder.length]);
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft') document.getElementById('prevPage').click();
+      if (event.key === 'ArrowRight') document.getElementById('nextPage').click();
+      const numeric = Number(event.key);
+      if (numeric >= 1 && numeric <= pageOrder.length) openPage(pageOrder[numeric - 1]);
+    });
+
+    const initial = location.hash.replace('#', '');
+    openPage(pageOrder.includes(initial) ? initial : 'home');
+
+    const goodsName = document.getElementById('goodsName');
+    const goodsCount = document.getElementById('goodsCount');
+    goodsName.addEventListener('input', () => {
+      goodsCount.textContent = `${goodsName.value.length}/100`;
+    });
+
+    document.querySelector('.clear-input').addEventListener('click', () => {
+      document.getElementById('hsCode').value = '';
+      document.getElementById('hsCode').focus();
+    });
+
+    let selectedDirection = '进口';
+    document.querySelectorAll('.direction-button').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedDirection = button.dataset.direction;
+        document.querySelectorAll('.direction-button').forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+      });
+    });
+
+    document.getElementById('docsForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const hsCode = String(form.get('hsCode') || '').trim() || '未填写 HS Code';
+      const name = String(form.get('goodsName') || '').trim() || '未填写品名';
+      const mode = form.get('transportMode');
+      const cargoType = form.get('cargoType');
+      const riskItems = [];
+      if (form.get('battery') !== '否' || cargoType === '带电货物') riskItems.push('电池资料');
+      if (form.get('magnetic') !== '否' || cargoType === '带磁货物') riskItems.push('磁检/消磁证明');
+      if (form.get('chemical') !== '否' || cargoType === '化工品') riskItems.push('MSDS 与运输鉴定');
+      if (cargoType === '液体/粉末') riskItems.push('成分说明');
+      const extra = riskItems.length ? `建议补充：${riskItems.join('、')}。` : '当前按普通货物准备基础单证。';
+      const toast = document.getElementById('docsResultToast');
+      toast.textContent = `${selectedDirection} · ${mode} · ${name}（${hsCode}）：商业发票、装箱单、合同为基础单证；${extra}`;
+      toast.classList.add('active');
+    });
+  </script>
+</body>
+</html>
